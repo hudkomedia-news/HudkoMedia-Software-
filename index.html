@@ -3,23 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Hudko Media Pro Master - Specialized Ads</title>
+    <title>Hudko Media Pro Master - Professional Ads & Chroma</title>
     <style>
         :root { --red: #CC0000; --gold: #FFD700; --dark: #000; --blue: #0066FF; }
         body { background: var(--dark); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; overflow-x: hidden; }
 
+        /* Master Screen Area */
         .master-screen { width: 100%; aspect-ratio: 16/9; background: #000; position: relative; border-bottom: 3px solid var(--red); overflow: hidden; }
+        
         #bgLayer { width: 100%; height: 100%; position: absolute; object-fit: cover; z-index: 1; display: none; } 
         #camView, #player { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; z-index: 5; }
         
-        #lBandAd { position: absolute; bottom: 35px; left: 0; width: 100%; height: 80px; z-index: 105; display: none; background: rgba(255,255,255,0.9); border-top: 2px solid var(--gold); }
+        /* Chroma Key Canvas (Visible only when Chroma Active) */
+        #chromaCanvas { width: 100%; height: 100%; position: absolute; top: 0; left: 0; z-index: 6; display: none; }
+
+        /* L-Band Ad Layer */
+        #lBandAd { position: absolute; bottom: 35px; left: 0; width: 100%; height: 80px; z-index: 105; display: none; background: rgba(255,255,255,1); border-top: 2px solid var(--gold); }
         #lBandImg { width: 100%; height: 100%; object-fit: contain; }
 
         #channelLogo { position: absolute; top: 15px; right: 20px; width: 60px; height: 60px; z-index: 100; display: none; object-fit: contain; }
+        
         .ticker-bar { position: absolute; bottom: 0; width: 100%; background: var(--red); padding: 6px 0; z-index: 110; border-top: 1px solid var(--gold); }
         .ticker-text { display: inline-block; white-space: nowrap; animation: scrollNews 18s linear infinite; font-weight: bold; font-size: 14px; }
         @keyframes scrollNews { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
 
+        /* UI Panels */
         .panel { background: #111; padding: 12px; border-bottom: 1px solid #333; display: none; max-height: 400px; overflow-y: auto; }
         .p-section { border: 1px solid #222; padding: 10px; border-radius: 5px; margin-bottom: 8px; }
         .p-input { width: 100%; background: #222; border: 1px solid #444; color: #0f0; padding: 10px; margin-top: 5px; box-sizing: border-box; border-radius: 4px; font-size: 11px; }
@@ -36,11 +44,13 @@
 <body>
 
     <div class="master-screen" id="mainOutput">
-        <img id="bgLayer" src="" alt="Virtual Studio">
+        <img id="bgLayer" src="" alt="Studio BG">
         <img id="channelLogo" src="" alt="Logo">
-        <div id="lBandAd"><img id="lBandImg" src="" alt="L-Band"></div>
+        
+        <div id="lBandAd"><img id="lBandImg" src="" alt="L-Band Ad"></div>
 
-        <video id="camView" autoplay playsinline muted></video>
+        <video id="camView" autoplay playsinline muted style="display:block;"></video>
+        <canvas id="chromaCanvas"></canvas>
         <video id="player" autoplay playsinline onended="handleVideoEnd()" style="display:none;"></video>
         
         <div class="ticker-bar">
@@ -48,59 +58,49 @@
         </div>
     </div>
 
-    <!-- 1. STREAM SETTINGS (Youtube Key Option) -->
     <div id="streamPanel" class="panel">
         <div class="p-section">
-            <div style="color: gold; font-size: 11px;">🚀 LIVE STREAM CONFIG (YouTube/FB)</div>
-            <label style="font-size: 9px;">RTMP Server URL:</label>
+            <div style="color: gold; font-size: 11px;">🚀 LIVE STREAM CONFIG</div>
             <input type="text" id="rtmpUrl" class="p-input" value="rtmp://a.rtmp.youtube.com/live2">
-            <label style="font-size: 9px; margin-top:5px; display:block;">YouTube Stream Key:</label>
-            <input type="password" id="streamKey" class="p-input" placeholder="Enter Stream Key Here">
+            <input type="password" id="streamKey" class="p-input" placeholder="Enter Stream Key">
         </div>
-        <button onclick="saveAndClose('streamPanel')" style="width:100%; padding:10px; background:green; color:white; border:none; border-radius:5px; font-weight:bold;">SAVE STREAM CONFIG</button>
+        <button onclick="saveAndClose('streamPanel')" style="width:100%; padding:10px; background:green; color:white; border:none; border-radius:5px;">SAVE</button>
     </div>
 
-    <!-- 2. VIDEO ADS (Separate Option) -->
     <div id="adPanel" class="panel">
         <div class="p-section">
             <div style="color: #00ff00; font-size: 11px;">🎬 VIDEO ADS MANAGER</div>
-            <input type="file" accept="video/*" multiple onchange="addAdVideos(this)" style="margin-top:5px;">
-            <div class="list-area" id="adList">ಜಾಹೀರಾತುಗಳು ಇಲ್ಲಿ ಬರುತ್ತವೆ...</div>
+            <input type="file" accept="video/*" multiple onchange="addAdVideos(this)">
+            <div class="list-area" id="adList"></div>
         </div>
-        <div class="p-section">
-            <label style="font-size: 10px;">Ad Break Interval (Minutes):</label>
-            <input type="number" id="adInterval" class="p-input" value="5">
-        </div>
-        <button id="btnAutoAdStart" onclick="startAutoAdTimer()" style="width:100%; background:orange; color:black; border:none; padding:12px; font-weight:bold; border-radius:5px;">START AUTO VIDEO ADS</button>
+        <input type="number" id="adInterval" class="p-input" value="5">
+        <button id="btnAutoAdStart" onclick="startAutoAdTimer()" style="width:100%; background:orange; padding:12px; margin-top:5px; border-radius:5px;">START AUTO ADS</button>
     </div>
 
-    <!-- 3. PLAYLIST & LOOP -->
     <div id="playPanel" class="panel">
-        <div style="font-size: 11px; color: #888; margin-bottom: 5px;">📼 RECORDED PLAYLIST</div>
         <input type="file" accept="video/*" multiple onchange="addVideos(this)">
-        <div class="list-area" id="vList">ವಿಡಿಯೋಗಳನ್ನು ಸೇರಿಸಿ...</div>
-        <div style="margin-top:10px; display:flex; gap:10px;">
-            <button onclick="toggleLoop()" id="btnLoop" style="flex:1; background:#333; color:white; border:none; padding:10px; border-radius:5px; font-size:10px;">LOOP: OFF</button>
-            <button onclick="playNext()" style="flex:1; background:#444; color:white; border:none; padding:10px; border-radius:5px; font-size:10px;">PLAY NEXT ⏭️</button>
+        <div class="list-area" id="vList"></div>
+        <div style="display:flex; gap:10px; margin-top:5px;">
+            <button onclick="toggleLoop()" id="btnLoop" class="b" style="flex:1;">LOOP: OFF</button>
+            <button onclick="playNext()" class="b" style="flex:1;">NEXT ⏭️</button>
         </div>
     </div>
 
-    <!-- 4. GRAPHICS -->
     <div id="gPanel" class="panel">
         <div class="p-section">
-            <div style="font-size: 11px; margin-bottom:5px;">🎨 BRANDING</div>
-            <input type="file" accept="image/*" onchange="uploadFile(this, 'logo')" style="font-size: 10px; margin-bottom:10px;">
-            <input type="file" accept="image/*" onchange="uploadFile(this, 'bg')" style="font-size: 10px; margin-bottom:10px;">
-            <input type="file" accept="image/*" onchange="uploadFile(this, 'lband')" style="font-size: 10px;">
+            <label>Logo:</label> <input type="file" accept="image/*" onchange="uploadFile(this, 'logo')">
+            <label>Studio Background:</label> <input type="file" accept="image/*" onchange="uploadFile(this, 'bg')">
+            <label>L-Band Image:</label> <input type="file" accept="image/*" onchange="uploadFile(this, 'lband')">
         </div>
-        <button onclick="saveAndClose('gPanel')" style="width:100%; padding:10px; background:#444; color:white; border:none; border-radius:5px;">CLOSE</button>
+        <button onclick="saveAndClose('gPanel')" style="width:100%; padding:10px; background:#444;">CLOSE</button>
     </div>
 
     <div class="grid">
         <button class="b active" id="btnCam" onclick="switchSource('cam')">CAM 1</button>
+        <button class="b" id="btnFlip" onclick="flipCamera()">🔄 FLIP CAM</button>
         <button class="b" onclick="togglePanel('streamPanel')">🛰️ STREAM</button>
         <button class="b" onclick="togglePanel('playPanel')">📼 PLAYLIST</button>
-        <button class="b" id="btnVidAd" onclick="togglePanel('adPanel')">🎬 VIDEO ADS</button>
+        <button class="b" onclick="togglePanel('adPanel')">🎬 VIDEO ADS</button>
         <button class="b" onclick="togglePanel('gPanel')">🎨 GRAPHICS</button>
         <button class="b" id="btnLBand" onclick="toggleLBand()">📢 L-BAND</button>
         <button class="b" id="btnChroma" onclick="toggleChroma()">CHROMA</button>
@@ -108,96 +108,104 @@
     </div>
 
     <div style="padding:10px;">
-        <textarea id="nInput" style="width:100%; height:40px; background:#111; color:white; border:1px solid #333; padding:8px; border-radius:5px;" placeholder="ನ್ಯೂಸ್ ಇಲ್ಲಿ ಬರೆಯಿರಿ..."></textarea>
-        <button onclick="publishNews()" style="width:100%; background:var(--red); border:none; padding:12px; color:white; font-weight:bold; margin-top:5px; border-radius:25px;">PUBLISH NEWS</button>
+        <textarea id="nInput" style="width:100%; height:40px; background:#111; color:white;" placeholder="ನ್ಯೂಸ್ ಇಲ್ಲಿ ಬರೆಯಿರಿ..."></textarea>
+        <button onclick="publishNews()" style="width:100%; background:var(--red); padding:12px; color:white; border-radius:25px; margin-top:5px;">PUBLISH NEWS</button>
     </div>
 
     <script>
         let playlist = [], adPlaylist = [], cursor = 0, adCursor = 0;
-        let isLoop = false, chroma = false, isLBand = false, isAdPlaying = false;
-        let adTimer = null, lastSource = 'cam';
+        let isLoop = false, chromaActive = false, isLBand = false, isAdPlaying = false;
+        let currentFacingMode = "user"; // "user" or "environment"
+        let stream = null;
 
+        // 1. IMPROVED CAMERA WITH FLIP
         async function startApp() {
+            if (stream) stream.getTracks().forEach(track => track.stop());
             try {
-                const s = await navigator.mediaDevices.getUserMedia({video: true, audio: true});
-                document.getElementById('camView').srcObject = s;
-            } catch (e) { alert("ಕ್ಯಾಮೆರಾ ಪರ್ಮಿಷನ್ ನೀಡಿ!"); }
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: currentFacingMode },
+                    audio: true
+                });
+                document.getElementById('camView').srcObject = stream;
+            } catch (e) { alert("Camera Error!"); }
         }
 
-        function togglePanel(id) {
-            const p = document.getElementById(id);
-            const isVisible = p.style.display === 'block';
-            document.querySelectorAll('.panel').forEach(panel => panel.style.display = 'none');
-            p.style.display = isVisible ? 'none' : 'block';
+        function flipCamera() {
+            currentFacingMode = (currentFacingMode === "user") ? "environment" : "user";
+            startApp();
+            speak("ಕ್ಯಾಮೆರಾ ಬದಲಾಯಿಸಲಾಗಿದೆ");
+        }
+
+        // 2. WORKING CHROMA KEY LOGIC
+        function toggleChroma() {
+            chromaActive = !chromaActive;
+            const canvas = document.getElementById('chromaCanvas');
+            const video = document.getElementById('camView');
+            const bg = document.getElementById('bgLayer');
+
+            if (chromaActive) {
+                canvas.style.display = 'block';
+                video.style.opacity = '0'; // Hide original, show canvas
+                if(bg.src) bg.style.display = 'block';
+                processChroma();
+            } else {
+                canvas.style.display = 'none';
+                video.style.opacity = '1';
+                bg.style.display = 'none';
+            }
+            document.getElementById('btnChroma').classList.toggle('active');
+        }
+
+        function processChroma() {
+            if (!chromaActive) return;
+            const video = document.getElementById('camView');
+            const canvas = document.getElementById('chromaCanvas');
+            const ctx = canvas.getContext('2d');
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            let frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            let l = frame.data.length / 4;
+
+            for (let i = 0; i < l; i++) {
+                let r = frame.data[i * 4 + 0];
+                let g = frame.data[i * 4 + 1];
+                let b = frame.data[i * 4 + 2];
+                // Green Detection Logic
+                if (g > 100 && g > r * 1.2 && g > b * 1.2) {
+                    frame.data[i * 4 + 3] = 0; // Transparent
+                }
+            }
+            ctx.putImageData(frame, 0, 0);
+            requestAnimationFrame(processChroma);
+        }
+
+        // 3. FIXED L-BAND
+        function toggleLBand() {
+            isLBand = !isLBand;
+            const band = document.getElementById('lBandAd');
+            band.style.display = isLBand ? 'flex' : 'none';
+            document.getElementById('btnLBand').classList.toggle('active');
+            if(isLBand) speak("ಎಲ್ ಬ್ಯಾಂಡ್ ಜಾಹೀರಾತು ಪ್ರದರ್ಶಿಸಲಾಗುತ್ತಿದೆ");
         }
 
         function uploadFile(input, type) {
             if (input.files && input.files[0]) {
                 const url = URL.createObjectURL(input.files[0]);
                 if(type === 'logo') { document.getElementById('channelLogo').src = url; document.getElementById('channelLogo').style.display = 'block'; }
-                else if(type === 'bg') { document.getElementById('bgLayer').src = url; document.getElementById('bgLayer').style.display = 'block'; }
+                else if(type === 'bg') { document.getElementById('bgLayer').src = url; }
                 else if(type === 'lband') { document.getElementById('lBandImg').src = url; }
             }
         }
 
-        function toggleLoop() {
-            isLoop = !isLoop;
-            document.getElementById('btnLoop').innerText = isLoop ? "LOOP: ON" : "LOOP: OFF";
-            document.getElementById('btnLoop').style.background = isLoop ? "green" : "#333";
-        }
-
-        // VIDEO ADS LOGIC
-        function startAutoAdTimer() {
-            if(adPlaylist.length === 0) { alert("ಮೊದಲು ವಿಡಿಯೋ ಆಡ್ಸ್ ಸೇರಿಸಿ!"); return; }
-            if(adTimer) clearInterval(adTimer);
-            const interval = document.getElementById('adInterval').value * 60000;
-            adTimer = setInterval(() => {
-                if(!isAdPlaying && adPlaylist.length > 0) playAutoAd();
-            }, interval);
-            document.getElementById('btnAutoAdStart').innerText = "ADS RUNNING ✅";
-            document.getElementById('btnAutoAdStart').style.background = "green";
-            speak("ಆಟೋ ವಿಡಿಯೋ ಜಾಹೀರಾತು ಪ್ರಕ್ರಿಯೆ ಆರಂಭವಾಗಿದೆ");
-            togglePanel('adPanel');
-        }
-
-        function playAutoAd() {
-            isAdPlaying = true;
-            lastSource = document.getElementById('camView').style.display === 'block' ? 'cam' : 'video';
-            switchSource('video');
-            const p = document.getElementById('player');
-            p.src = adPlaylist[adCursor].url;
-            p.play();
-            adCursor = (adCursor + 1) % adPlaylist.length;
-            speak("ಜಾಹೀರಾತು ಪ್ಲೇ ಆಗುತ್ತಿದೆ");
-        }
-
-        function handleVideoEnd() {
-            if(isAdPlaying) {
-                isAdPlaying = false;
-                if(lastSource === 'cam') switchSource('cam');
-                else playNext();
-                speak("ವಿರಾಮ ಮುಗಿದಿದೆ");
-            } else {
-                if(isLoop || cursor < playlist.length) playNext();
-                else switchSource('cam');
-            }
-        }
-
-        function addAdVideos(input) {
-            Array.from(input.files).forEach(f => adPlaylist.push({name: f.name, url: URL.createObjectURL(f)}));
-            document.getElementById('adList').innerHTML = adPlaylist.map((v, i) => `<div style="padding:2px; font-size:10px;">${i+1}. ${v.name}</div>`).join('');
-        }
-
-        function switchSource(type) {
-            const c = document.getElementById('camView');
-            const p = document.getElementById('player');
-            if(type === 'cam') {
-                c.style.display = 'block'; p.style.display = 'none';
-                document.getElementById('btnCam').classList.add('active');
-            } else {
-                c.style.display = 'none'; p.style.display = 'block';
-                document.getElementById('btnCam').classList.remove('active');
-            }
+        // ORIGINAL LOGIC (Playlist, Ads, Streaming)
+        function togglePanel(id) {
+            const p = document.getElementById(id);
+            const visible = p.style.display === 'block';
+            document.querySelectorAll('.panel').forEach(el => el.style.display = 'none');
+            p.style.display = visible ? 'none' : 'block';
         }
 
         function addVideos(input) {
@@ -207,9 +215,7 @@
         }
 
         function updateList() {
-            document.getElementById('vList').innerHTML = playlist.map((v, i) => 
-                `<div style="padding:4px; border-bottom:1px solid #222; ${i===cursor?'color:red':''}"> ${i+1}. ${v.name} </div>`
-            ).join('');
+            document.getElementById('vList').innerHTML = playlist.map((v, i) => `<div style="padding:2px; ${i===cursor?'color:red':''}"> ${v.name} </div>`).join('');
         }
 
         function playNext() {
@@ -218,42 +224,81 @@
             const p = document.getElementById('player');
             p.src = playlist[cursor].url;
             p.play();
-            updateList();
             cursor = (cursor + 1) % playlist.length;
+            updateList();
         }
 
-        function toggleLBand() {
-            isLBand = !isLBand;
-            document.getElementById('lBandAd').style.display = isLBand ? 'block' : 'none';
-            document.getElementById('btnLBand').classList.toggle('active');
+        function switchSource(type) {
+            const c = document.getElementById('camView');
+            const p = document.getElementById('player');
+            const canvas = document.getElementById('chromaCanvas');
+            if(type === 'cam') {
+                c.style.display = 'block'; p.style.display = 'none';
+                if(chromaActive) canvas.style.display = 'block';
+                document.getElementById('btnCam').classList.add('active');
+            } else {
+                c.style.display = 'none'; canvas.style.display = 'none'; p.style.display = 'block';
+                document.getElementById('btnCam').classList.remove('active');
+            }
         }
 
-        function toggleChroma() {
-            chroma = !chroma;
-            document.getElementById('bgLayer').style.display = (chroma && document.getElementById('bgLayer').src) ? 'block' : 'none';
-            document.getElementById('btnChroma').classList.toggle('active');
+        function handleVideoEnd() {
+            if(isAdPlaying) {
+                isAdPlaying = false;
+                switchSource('cam');
+                speak("ವಿರಾಮ ಮುಗಿದಿದೆ");
+            } else if(isLoop) {
+                playNext();
+            } else {
+                switchSource('cam');
+            }
+        }
+
+        function startAutoAdTimer() {
+            if(adPlaylist.length === 0) { alert("Ads ಸೇರಿಸಿ!"); return; }
+            setInterval(() => {
+                if(!isAdPlaying) {
+                    isAdPlaying = true;
+                    switchSource('video');
+                    const p = document.getElementById('player');
+                    p.src = adPlaylist[adCursor].url;
+                    p.play();
+                    adCursor = (adCursor + 1) % adPlaylist.length;
+                    speak("ಜಾಹೀರಾತು ಪ್ಲೇ ಆಗುತ್ತಿದೆ");
+                }
+            }, document.getElementById('adInterval').value * 60000);
+            togglePanel('adPanel');
+        }
+
+        function addAdVideos(input) {
+            Array.from(input.files).forEach(f => adPlaylist.push({name: f.name, url: URL.createObjectURL(f)}));
+            document.getElementById('adList').innerHTML = adPlaylist.map(v => `<div>${v.name}</div>`).join('');
+        }
+
+        function publishNews() {
+            const val = document.getElementById('nInput').value;
+            if(val) { document.getElementById('tDisp').innerText = val; speak("ಸುದ್ದಿ ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ"); }
         }
 
         function startBroadcasting() {
             const btn = document.getElementById('btnLive');
-            const key = document.getElementById('streamKey').value;
-            if(!key && !btn.classList.contains('live')) { alert("ದಯವಿಟ್ಟು YouTube Stream Key ಹಾಕಿ!"); return; }
             btn.classList.toggle('live');
             btn.innerText = btn.classList.contains('live') ? "STREAMING" : "GO LIVE";
             speak(btn.classList.contains('live') ? "ಪ್ರಸಾರ ಲೈವ್ ಆಗಿದೆ" : "ಪ್ರಸಾರ ನಿಂತಿದೆ");
         }
 
-        function publishNews() {
-            const t = document.getElementById('nInput').value;
-            if(t) { document.getElementById('tDisp').innerText = t; speak("ನ್ಯೂಸ್ ಪಬ್ಲಿಷ್ ಆಗಿದೆ"); }
-        }
-
-        function saveAndClose(id) { togglePanel(id); speak("ಸೇವ್ ಆಗಿದೆ"); }
+        function saveAndClose(id) { togglePanel(id); speak("ಸೇವ್ ಮಾಡಲಾಗಿದೆ"); }
 
         function speak(t) {
             const m = new SpeechSynthesisUtterance(t);
             m.lang = 'kn-IN';
             window.speechSynthesis.speak(m);
+        }
+
+        function toggleLoop() {
+            isLoop = !isLoop;
+            document.getElementById('btnLoop').innerText = isLoop ? "LOOP: ON" : "LOOP: OFF";
+            document.getElementById('btnLoop').style.background = isLoop ? "green" : "#333";
         }
 
         startApp();
